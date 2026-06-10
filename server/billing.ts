@@ -76,108 +76,92 @@ export async function getSubscriptionData() {
     })
 
     if (localSubscription && localSubscription.status === 'ACTIVE' && localSubscription.interval === 'lifetime') {
-
-      // Get customer and invoices for lifetime subscription
-      const customers = await stripe.customers.list({
-        email: user.email,
-        limit: 1,
-      })
-
-      let invoices: { data: any[] } = { data: [] }
-      if (customers.data[0]) {
-        // First, get all invoices (for any subscription-based payments)
-        const allInvoices = await stripe.invoices.list({
-          customer: customers.data[0].id,
-          limit: 10,
+      let invoiceData: any[] = []
+      try {
+        const customers = await stripe.customers.list({
+          email: user.email,
+          limit: 1,
         })
 
-        // Get payment intents (for one-time payments like lifetime purchases)
-        const paymentIntents = await stripe.paymentIntents.list({
-          customer: customers.data[0].id,
-          limit: 10,
-        })
-
-        // Get charges (alternative method for one-time payments)
-        const charges = await stripe.charges.list({
-          customer: customers.data[0].id,
-          limit: 10,
-        })
-
-        // Combine invoices and one-time payments
-        const validInvoices = allInvoices.data.filter(invoice =>
-          invoice.status === 'paid' ||
-          (invoice.status === 'open' && invoice.amount_paid > 0)
-        )
-
-        // Convert successful payment intents to invoice format
-        const successfulPaymentIntents = paymentIntents.data
-          .filter(pi => pi.status === 'succeeded')
-          .map(pi => {
-            // Find the corresponding charge for this payment intent to get receipt URL
-            const correspondingCharge = charges.data.find(charge =>
-              charge.payment_intent === pi.id
-            )
-            const receiptUrl = correspondingCharge?.receipt_url || null
-
-            return {
-              id: pi.id,
-              amount_paid: pi.amount,
-              status: 'paid',
-              created: pi.created,
-              invoice_pdf: null,
-              hosted_invoice_url: receiptUrl, // Use receipt URL as the viewable link
-              description: pi.description || 'One-time Payment',
-              receipt_url: receiptUrl
-            }
+        if (customers.data[0]) {
+          const allInvoices = await stripe.invoices.list({
+            customer: customers.data[0].id,
+            limit: 10,
+          })
+          const paymentIntents = await stripe.paymentIntents.list({
+            customer: customers.data[0].id,
+            limit: 10,
+          })
+          const charges = await stripe.charges.list({
+            customer: customers.data[0].id,
+            limit: 10,
           })
 
-        // Convert successful charges to invoice format (fallback)
-        const successfulCharges = charges.data
-          .filter(charge => charge.status === 'succeeded' && charge.paid)
-          .map(charge => ({
-            id: charge.id,
-            amount_paid: charge.amount,
-            status: 'paid',
-            created: charge.created,
-            invoice_pdf: null,
-            hosted_invoice_url: charge.receipt_url, // Use receipt URL as the viewable link
-            description: charge.description || 'One-time Payment',
-            receipt_url: charge.receipt_url
-          }))
-
-        // Filter out subscription-related payment intents to avoid duplicates with invoices
-        const nonSubscriptionPaymentIntents = successfulPaymentIntents.filter(pi => {
-          // Check if this payment intent has a corresponding invoice
-          const hasCorrespondingInvoice = validInvoices.some(invoice =>
-            Math.abs(invoice.amount_paid - pi.amount_paid) < 100 && // Within $1 difference
-            Math.abs(invoice.created - pi.created) < 86400 // Within 24 hours
+          const validInvoices = allInvoices.data.filter(invoice =>
+            invoice.status === 'paid' ||
+            (invoice.status === 'open' && invoice.amount_paid > 0)
           )
-          return !hasCorrespondingInvoice
-        })
 
-        // Combine all payment records (avoid duplicates)
-        const allPayments = [
-          ...validInvoices,
-          ...nonSubscriptionPaymentIntents,
-          // Only include charges that don't have corresponding payment intents or invoices
-          ...successfulCharges.filter(charge => {
-            const hasCorrespondingPI = nonSubscriptionPaymentIntents.some(pi =>
-              Math.abs(pi.amount_paid - charge.amount_paid) < 100 && // Within $1 difference
-              Math.abs(pi.created - charge.created) < 300 // Within 5 minutes
-            )
+          const successfulPaymentIntents = paymentIntents.data
+            .filter(pi => pi.status === 'succeeded')
+            .map(pi => {
+              const correspondingCharge = charges.data.find(charge =>
+                charge.payment_intent === pi.id
+              )
+              return {
+                id: pi.id,
+                amount_paid: pi.amount,
+                status: 'paid',
+                created: pi.created,
+                invoice_pdf: null,
+                hosted_invoice_url: correspondingCharge?.receipt_url || null,
+                description: pi.description || 'One-time Payment',
+                receipt_url: correspondingCharge?.receipt_url
+              }
+            })
+
+          const successfulCharges = charges.data
+            .filter(charge => charge.status === 'succeeded' && charge.paid)
+            .map(charge => ({
+              id: charge.id,
+              amount_paid: charge.amount,
+              status: 'paid',
+              created: charge.created,
+              invoice_pdf: null,
+              hosted_invoice_url: charge.receipt_url,
+              description: charge.description || 'One-time Payment',
+              receipt_url: charge.receipt_url
+            }))
+
+          const nonSubscriptionPaymentIntents = successfulPaymentIntents.filter(pi => {
             const hasCorrespondingInvoice = validInvoices.some(invoice =>
-              Math.abs(invoice.amount_paid - charge.amount_paid) < 100 && // Within $1 difference
-              Math.abs(invoice.created - charge.created) < 86400 // Within 24 hours
+              Math.abs(invoice.amount_paid - pi.amount_paid) < 100 &&
+              Math.abs(invoice.created - pi.created) < 86400
             )
-            return !hasCorrespondingPI && !hasCorrespondingInvoice
+            return !hasCorrespondingInvoice
           })
-        ]
 
-        invoices = { data: allPayments }
-
+          invoiceData = [
+            ...validInvoices,
+            ...nonSubscriptionPaymentIntents,
+            ...successfulCharges.filter(charge => {
+              const hasCorrespondingPI = nonSubscriptionPaymentIntents.some(pi =>
+                Math.abs(pi.amount_paid - charge.amount_paid) < 100 &&
+                Math.abs(pi.created - charge.created) < 300
+              )
+              const hasCorrespondingInvoice = validInvoices.some(invoice =>
+                Math.abs(invoice.amount_paid - charge.amount_paid) < 100 &&
+                Math.abs(invoice.created - charge.created) < 86400
+              )
+              return !hasCorrespondingPI && !hasCorrespondingInvoice
+            })
+          ]
+        }
+      } catch (stripeError) {
+        console.debug('Stripe unavailable for lifetime subscription invoices, using empty list:', stripeError)
       }
 
-      return createLifetimeSubscriptionData(localSubscription, invoices.data)
+      return createLifetimeSubscriptionData(localSubscription, invoiceData)
     }
 
     // SECOND: Check for active Stripe subscription (recurring plans)

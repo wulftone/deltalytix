@@ -1,7 +1,5 @@
 import { ImageResponse } from "next/og"
-import { getShared } from "@/server/shared"
 import type { ReactElement } from "react"
-import { Logo } from "@/components/logo"
 
 export const alt = "Shared Trading Performance"
 export const size = {
@@ -10,13 +8,14 @@ export const size = {
 }
 export const contentType = "image/png"
 
-// Route segment configuration - these are specialized Route Handlers  
+// Route segment configuration - these are specialized Route Handlers
 export const runtime = 'nodejs'
 export const revalidate = 3600 // 1 hour
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
     try {
         const { slug } = await params
+        const { getShared } = await import("@/server/shared")
         const sharedData = await getShared(slug)
         if (!sharedData) {
             return new Response("Shared data not found", { status: 404 })

@@ -1,6 +1,7 @@
 'use server'
 
 import { generateText, Output } from "ai"
+import { openai } from "@ai-sdk/openai";
 import { z } from 'zod';
 
 const newsletterSchema = z.object({
@@ -19,7 +20,7 @@ interface GenerateNewsletterProps {
 export async function generateNewsletterContent({ youtubeUrl, description }: GenerateNewsletterProps) {
   try {
     const { output } = await generateText({
-      model: 'openai/gpt-5-mini',
+      model: openai(process.env.MODEL_NAME || 'gpt-5-mini'),
       output: Output.object({ schema: newsletterSchema }),
       prompt: `Bonjour, tu vas écrire la newsletter technique pour Deltalytix sur notre dernière mise à jour : ${description}.
 

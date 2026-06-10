@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = streamText({
-      model: "openai/gpt-5-mini",
+      model: openai(process.env.MODEL_NAME || "gpt-5-mini"),
       output: Output.object({schema:mappingSchema}),
       onFinish: (result) => {
         console.log("=== AI RESPONSE ===");

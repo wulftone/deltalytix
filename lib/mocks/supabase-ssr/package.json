@@ -1,0 +1,10 @@
+{
+  "name": "@supabase/ssr",
+  "version": "0.0.0-mock",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "dependencies": {
+    "@supabase/supabase-js": "file:../supabase-js"
+  }
+}

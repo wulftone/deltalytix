@@ -1,4 +1,5 @@
 import { streamText, stepCountIs, convertToModelMessages } from "ai";
+import { openai } from "@ai-sdk/openai";
 import { NextRequest } from "next/server";
 import { z } from 'zod/v3';
 import { getFinancialNews } from "./tools/get-financial-news";
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     });
 
     const result = streamText({
-      model: 'openai/gpt-5-mini',
+      model: openai(process.env.MODEL_NAME || 'gpt-5-mini'),
       messages: convertedMessages,
       system: systemPrompt,
 

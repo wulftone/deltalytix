@@ -39,7 +39,8 @@ export default function SupportForm({ summary, locale, messages, setMessages, se
                     console.error('Error getting user:', error)
                     return
                 }
-                setName(data.user.user_metadata.full_name || '')
+                if (!data.user) return
+                setName(String(data.user.user_metadata.full_name || ''))
                 setEmail(data.user.email || '')
             }
         }

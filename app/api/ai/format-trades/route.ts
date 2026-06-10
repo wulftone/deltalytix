@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
 console.log(headers, rows);
 
     const result = streamObject({
-      model: openai("gpt-4o-mini-2024-07-18"),
+      model: openai(process.env.MODEL_NAME || "gpt-4o-mini-2024-07-18"),
       schema: tradeSchema,
       output: 'array',
       system:`

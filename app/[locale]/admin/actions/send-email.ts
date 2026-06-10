@@ -240,7 +240,7 @@ export async function getUsersList(): Promise<UserListItem[]> {
     const languageMap = new Map(dbUsers.map((user) => [user.id, user.language]))
 
     return allUsers.map((user) => {
-      const fullName = user.user_metadata?.name || user.user_metadata?.full_name || ""
+      const fullName = String(user.user_metadata?.name || user.user_metadata?.full_name || "")
       const firstName = fullName.split(" ")[0] || ""
 
       return {
@@ -287,7 +287,7 @@ export async function sendEmailsToUsers(
           const { data, error } = await supabase.auth.admin.getUserById(userId)
           if (error || !data.user) return null
 
-          const fullName = data.user.user_metadata?.name || data.user.user_metadata?.full_name || ""
+          const fullName = String(data.user.user_metadata?.name || data.user.user_metadata?.full_name || "")
           const firstName = fullName.split(" ")[0] || "trader"
 
           return {

@@ -29,7 +29,7 @@ export async function AuthProfileButton() {
       <DropdownMenuTrigger asChild>
         <div className="relative inline-block cursor-pointer">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={user?.user_metadata.avatar_url} />
+            <AvatarImage src={user?.user_metadata.avatar_url as string | undefined} />
             <AvatarFallback className="uppercase text-xs bg-secondary text-secondary-foreground">
               {user?.email?.[0]}
             </AvatarFallback>

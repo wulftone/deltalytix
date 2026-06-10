@@ -18,15 +18,15 @@ const getModelForAction = (action: EditorAction) => {
       return "perplexity/sonar";
     case "improve":
       // Fast, cost-effective model for simple edits
-      return openai("gpt-4o-mini");
+      return openai(process.env.MODEL_NAME || "gpt-4o-mini");
     case "suggest_question":
       // More capable model for question generation
-      return openai("gpt-4o");
+      return openai(process.env.MODEL_NAME || "gpt-4o");
     case "trades_summary":
       // More capable model for summarizing trades
-      return openai("gpt-4o-mini");
+      return openai(process.env.MODEL_NAME || "gpt-4o-mini");
     default:
-      return openai("gpt-4o-mini");
+      return openai(process.env.MODEL_NAME || "gpt-4o-mini");
   }
 };
 

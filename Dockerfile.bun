@@ -23,7 +23,10 @@ WORKDIR /app
 # Install dependencies with bun
 FROM base AS deps
 COPY package.json bun.lock* ./
-RUN bun install --no-save --frozen-lockfile
+RUN bun install
+# Install mock Supabase packages (removed from package.json to avoid network downloads)
+COPY lib/mocks/supabase-js node_modules/@supabase/supabase-js
+COPY lib/mocks/supabase-ssr node_modules/@supabase/ssr
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -36,7 +39,17 @@ COPY . .
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN bun run build
+# prisma generate needs DIRECT_URL to be set (doesn't connect, just resolves config)
+ENV DIRECT_URL=postgresql://prisma:prisma@localhost:5432/deltalytix
+ENV DATABASE_URL=postgresql://prisma:prisma@localhost:5432/deltalytix?pgbouncer=true&connection_limit=1
+ENV OPENAI_API_KEY=sk-mock-key-for-build
+ENV ENCRYPTION_KEY=mock-encryption-key-for-build
+ENV RESEND_API_KEY=re_mock-key-for-build
+ENV STRIPE_SECRET_KEY=sk_test_mock-key-for-build
+ENV STRIPE_WEBHOOK_SECRET=whsec_mock-key-for-build
+ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_mock-key-for-build
+ENV NEXT_PUBLIC_STRIPE_PAYMENT_LINKS=mock
+RUN bun run scripts/generate-routes.ts && bunx prisma generate && bunx next build
 
 # Production image, copy all the files and run next
 FROM base AS runner

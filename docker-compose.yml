@@ -16,6 +16,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    networks:
+      - deltalytix
+      - homelab_default
 
   # This is used to migrate the database
   migrate:
@@ -25,17 +28,21 @@ services:
     restart: "no"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-devuser}:${POSTGRES_PASSWORD:-devpass}@db:5432/${POSTGRES_DB:-deltalytix_dev}
+      DIRECT_URL: postgresql://${POSTGRES_USER:-devuser}:${POSTGRES_PASSWORD:-devpass}@db:5432/${POSTGRES_DB:-deltalytix_dev}
     volumes:
       - ./:/app
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "bun i prisma pg@latest dotenv@latest && bunx prisma migrate dev"
+    command: sh -c "bun i prisma pg@latest dotenv@latest && bunx prisma generate && bunx prisma migrate deploy"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devuser} -d ${POSTGRES_DB:-deltalytix_dev}"]
       interval: 5s
       timeout: 5s
       retries: 12
+    networks:
+      - deltalytix
+      - homelab_default
 
   app:
     build:
@@ -46,7 +53,29 @@ services:
     restart: unless-stopped
     environment:
       ENV: container
-      DATABASE_URL: postgresql://${POSTGRES_USER:-devuser}:${POSTGRES_PASSWORD:-devpass}@db:5432/${POSTGRES_DB:-deltalytix_dev}
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: "0.0.0.0"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-devuser}:${POSTGRES_PASSWORD:-devpass}@db:5432/${POSTGRES_DB:-deltalytix_dev}?pgbouncer=true&connection_limit=1
+      DIRECT_URL: postgresql://${POSTGRES_USER:-devuser}:${POSTGRES_PASSWORD:-devpass}@db:5432/${POSTGRES_DB:-deltalytix_dev}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-sk-mock-key}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      MODEL_NAME: ${MODEL_NAME:-gpt-4o-mini}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-mock-encryption-key}
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_mock-key}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_mock}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_mock}
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-pk_test_mock}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://mock}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-mock}
+      DISCORD_SECRET: ${DISCORD_SECRET:-mock}
+      DISCORD_ID: ${DISCORD_ID:-mock}
+      REDIRECT_URL: http://localhost:3000/api/auth/callback
+      SUPPORT_TEAM_EMAIL: support-team@example.com
+      SUPPORT_EMAIL: support@example.com
+      NEXT_PUBLIC_DISCORD_INVITATION: "https://discord.gg/mock"
+      NEXT_PUBLIC_REPO_OWNER: "deltalytix"
+      NEXT_PUBLIC_REPO_NAME: "deltalytix"
     depends_on:
       db:
         condition: service_healthy
@@ -54,6 +83,14 @@ services:
         condition: service_completed_successfully
     ports:
       - "${PORT:-3000}:3000"
+    networks:
+      - deltalytix
+      - homelab_default
 
 volumes:
   deltalytix-postgres:
+
+networks:
+  deltalytix:
+  homelab_default:
+    external: true

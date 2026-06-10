@@ -179,7 +179,7 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="flex items-center gap-4">
               <Avatar className="h-16 w-16">
-                <AvatarImage src={user?.user_metadata.avatar_url} />
+                <AvatarImage src={user?.user_metadata.avatar_url as string | undefined} />
                 <AvatarFallback className="text-lg">
                   {user?.email![0].toUpperCase()}
                 </AvatarFallback>
