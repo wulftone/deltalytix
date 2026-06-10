@@ -1,4 +1,5 @@
 import { convertToModelMessages, streamText, UIMessage } from "ai";
+import { openai } from "@ai-sdk/openai";
 import { askForEmailForm } from "./tools/ask-for-email-form";
 
 // Allow streaming responses up to 30 seconds
@@ -8,11 +9,9 @@ export async function POST(req: Request) {
   try {
     const {
       messages,
-      model,
       webSearch,
     }: {
       messages: UIMessage[];
-      model: string;
       webSearch: boolean;
     } = await req.json();
 
@@ -22,8 +21,11 @@ export async function POST(req: Request) {
     }
 
     const modelMessages = await convertToModelMessages(messages);
+    const modelValue = webSearch
+      ? "perplexity/sonar"
+      : openai.chat(process.env.MODEL_NAME || "gpt-4o");
     const result = streamText({
-      model: webSearch ? "perplexity/sonar" : model,
+      model: modelValue,
       system: `You are an AI chatbot support assistant for Deltalytix, a trading journaling platform. Your role is to gather information and direct users to the appropriate support channels.
 
 ## CRITICAL LIMITATIONS

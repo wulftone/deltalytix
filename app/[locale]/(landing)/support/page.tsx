@@ -17,11 +17,6 @@ import {
   PromptInputBody,
   PromptInputButton,
   type PromptInputMessage,
-  PromptInputModelSelect,
-  PromptInputModelSelectContent,
-  PromptInputModelSelectItem,
-  PromptInputModelSelectTrigger,
-  PromptInputModelSelectValue,
   PromptInputSubmit,
   PromptInputTextarea,
   PromptInputToolbar,
@@ -67,17 +62,6 @@ type askForEmailFormToolUIPart = ToolUIPart<{
   };
 }>;
 
-const models = [
-  {
-    name: 'GPT 4o',
-    value: 'openai/gpt-4o',
-  },
-  {
-    name: 'Deepseek R1',
-    value: 'deepseek/deepseek-r1',
-  },
-];
-
 const getErrorMessage = (error: any, t: any) => {
   // Handle Vercel AI free credits rate limit error
   if (
@@ -100,7 +84,6 @@ const getErrorMessage = (error: any, t: any) => {
 const ChatBotDemo = () => {
   const t = useI18n();
   const [input, setInput] = useState('');
-  const [model, setModel] = useState<string>(models[0].value);
   const [webSearch, setWebSearch] = useState(false);
   const { messages, sendMessage, status, setMessages, error } = useChat(
     {
@@ -154,7 +137,6 @@ const ChatBotDemo = () => {
       },
       {
         body: {
-          model: model,
           webSearch: webSearch,
         },
       },
@@ -281,7 +263,7 @@ const ChatBotDemo = () => {
                                   onClick={() =>
                                     sendMessage(
                                       { text: part.text },
-                                      { body: { model: model, webSearch: webSearch } }
+                                      { body: { webSearch: webSearch } }
                                     )
                                   }
                                   label={t('common.retry')}
@@ -369,30 +351,11 @@ const ChatBotDemo = () => {
                   <PromptInputActionAddAttachments />
                 </PromptInputActionMenuContent>
               </PromptInputActionMenu>
-              <PromptInputButton
-                variant={webSearch ? 'default' : 'ghost'}
-                onClick={() => setWebSearch(!webSearch)}
-              >
+              {/* TODO: Re-enable when AI gateway is configured */}
+              <PromptInputButton disabled>
                 <GlobeIcon size={16} />
                 <span>{t('support.search')}</span>
               </PromptInputButton>
-              <PromptInputModelSelect
-                onValueChange={(value) => {
-                  setModel(value);
-                }}
-                value={model}
-              >
-                <PromptInputModelSelectTrigger>
-                  <PromptInputModelSelectValue />
-                </PromptInputModelSelectTrigger>
-                <PromptInputModelSelectContent>
-                  {models.map((model) => (
-                    <PromptInputModelSelectItem key={model.value} value={model.value}>
-                      {model.name}
-                    </PromptInputModelSelectItem>
-                  ))}
-                </PromptInputModelSelectContent>
-              </PromptInputModelSelect>
             </PromptInputTools>
             <PromptInputSubmit disabled={!input && !status} status={status} />
           </PromptInputToolbar>

@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     });
 
     const result = streamText({
-      model: openai(process.env.MODEL_NAME || 'gpt-5-mini'),
+      model: openai.chat(process.env.MODEL_NAME || 'gpt-5-mini'),
       messages: convertedMessages,
       system: systemPrompt,
 

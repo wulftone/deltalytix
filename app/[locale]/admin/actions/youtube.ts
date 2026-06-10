@@ -14,7 +14,7 @@ const summarySchema = z.object({
 export async function generateTranscriptSummary(transcript: string): Promise<string | null> {
   try {
     const { output } = await generateText({
-      model: openai(process.env.MODEL_NAME || 'gpt-5-mini'),
+      model: openai.chat(process.env.MODEL_NAME || 'gpt-5-mini'),
       output: Output.object({ schema: summarySchema }),
       prompt: `Tu es un expert en développement web et en trading qui aide à résumer les mises à jour de Deltalytix.
 ${DELTALYTIX_CONTEXT}

@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
     // Use AI to infer names from emails
     const { output } = await generateText({
-      model: openai(process.env.MODEL_NAME || 'gpt-5-mini'),
+      model: openai.chat(process.env.MODEL_NAME || 'gpt-5-mini'),
       output: Output.object({ schema: nameInferenceSchema }),
       prompt: `You are an expert at inferring names from email addresses. Analyze the following email addresses and try to extract first and last names where possible.
 

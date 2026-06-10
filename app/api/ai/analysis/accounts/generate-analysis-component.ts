@@ -82,7 +82,7 @@ Please provide a comprehensive structured analysis that would be valuable for a 
     try {
       // Generate structured AI analysis using generateText
       const { output } = await generateText({
-        model: openai(process.env.MODEL_NAME || 'gpt-5-mini'),
+        model: openai.chat(process.env.MODEL_NAME || 'gpt-5-mini'),
         output: Output.object({ schema: AnalysisOutputSchema }),
         prompt: analysisPrompt,
       });

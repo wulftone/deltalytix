@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     console.log('Validated data:', validatedData);
 
     const result = streamText({
-      model: openai(process.env.MODEL_NAME || "gpt-4o-mini"),
+      model: openai.chat(process.env.MODEL_NAME || "gpt-4o-mini"),
       system: getInstrumentAnalysisPrompt(validatedData.locale),
       tools: {
         generateAnalysisComponent,
