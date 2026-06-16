@@ -25,8 +25,9 @@ import AtasFileUpload from '../atas/atas-file-upload'
 import AtasProcessor from '../atas/atas-processor'
 import FtmoProcessor from '../ftmo/ftmo-processor'
 import ManualProcessor from '../manual/manual-processor'
+import WarriorProcessor from '../warrior/warrior-processor'
 import { Step } from '../import-button'
-import { Sparkles, PenTool } from 'lucide-react'
+import { Sparkles, PenTool, Flame } from 'lucide-react'
 import { useTheme } from '@/context/theme-provider'
 import Image from 'next/image'
 
@@ -156,6 +157,7 @@ type StepComponent =
   | typeof AtasProcessor
   | typeof FtmoProcessor
   | typeof ManualProcessor
+  | typeof WarriorProcessor
 
 
 export interface PlatformProcessorProps {
@@ -828,6 +830,47 @@ export const platforms: PlatformConfig[] = [
         title: 'import.steps.processTrades',
         description: 'import.steps.processTradesDescription',
         component: FtmoProcessor,
+        isLastStep: true
+      }
+    ]
+  },
+  {
+platformName: 'warrior',
+    type: 'warrior',
+    name: 'import.type.warrior.name',
+    description: 'import.type.warrior.description',
+    category: 'Platform CSV Import',
+    details: 'import.type.warrior.details',
+    logo: {
+      component: () => <Flame className="w-4 h-4" />,
+    },
+    requiresAccountSelection: true,
+    processFile: (data) => ({ headers: [], processedData: data }),
+    processorComponent: WarriorProcessor,
+    steps: [
+      {
+        id: 'select-import-type',
+        title: 'import.steps.selectPlatform',
+        description: 'import.steps.selectPlatformDescription',
+        component: ImportTypeSelection
+      },
+      {
+        id: 'upload-file',
+        title: 'import.steps.uploadFile',
+        description: 'import.steps.uploadFileDescription',
+        component: FileUpload
+      },
+      {
+        id: 'select-account',
+        title: 'import.steps.selectAccount',
+        description: 'import.steps.selectAccountDescription',
+        component: AccountSelection
+      },
+      {
+        id: 'preview-trades',
+        title: 'import.steps.processTrades',
+        description: 'import.steps.processTradesDescription',
+        component: WarriorProcessor,
         isLastStep: true
       }
     ]

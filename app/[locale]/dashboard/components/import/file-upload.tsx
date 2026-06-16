@@ -37,13 +37,21 @@ export default function FileUpload({
 
   const processFile = useCallback((file: File, index: number) => {
     return new Promise<void>((resolve, reject) => {
-      // First read the first line to detect delimiter
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const firstLine = e.target?.result?.toString().split('\n')[0] || '';
+      // Read first bytes to detect encoding (UTF-16LE BOM: FF FE)
+      const bomReader = new FileReader();
+      bomReader.onload = () => {
+        const buffer = bomReader.result as ArrayBuffer;
+        const bytes = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
+        const isUtf16le = bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE;
+        const encoding = isUtf16le ? 'utf-16le' : undefined;
+
+        // Decode with correct encoding
+        const decoder = new TextDecoder(encoding);
+        const text = decoder.decode(buffer).replace(/^﻿/, ''); // strip BOM if present
+        const firstLine = text.split('\n')[0] || '';
         const delimiter = firstLine.includes(';') ? ';' : ',';
-        
-        Papa.parse(file, {
+
+        Papa.parse(text, {
           delimiter,
           complete: (result) => {
             if (result.data && Array.isArray(result.data) && result.data.length > 0) {
@@ -58,15 +66,16 @@ export default function FileUpload({
               reject(new Error("The CSV file appears to be empty or invalid."))
             }
           },
-          error: (error) => {
-            reject(new Error(`Error parsing CSV: ${error.message}`))
+error: (error: unknown) => {
+            const msg = error instanceof Error ? error.message : String(error);
+            reject(new Error(`Error parsing CSV: ${msg}`))
           }
         })
       };
-      reader.onerror = () => {
+      bomReader.onerror = () => {
         reject(new Error("Error reading file"))
       };
-      reader.readAsText(file);
+      bomReader.readAsArrayBuffer(file);
     })
   }, [setError])
 

@@ -2259,6 +2259,10 @@ export default {
   "import.type.ftmo.description": "Import from FTMO trading journal exports",
   "import.type.ftmo.details":
     "Import trades from FTMO trading journal CSV exports. The system automatically detects the column positions regardless of language.",
+  "import.type.warrior.name": "Warrior Trading",
+  "import.type.warrior.description": "Import Warrior Trading Sim execution logs (raw fills to grouped trades)",
+  "import.type.warrior.details":
+    "Import execution logs from Warrior Trading Simulator. Raw buy/sell fills are automatically grouped into completed trades using FIFO lot matching.",
   "import.type.manualEntry.name": "Manual Entry",
   "import.type.manualEntry.description": "Manually add trades by filling in a form",
   "import.type.manualEntry.details":
