@@ -49,7 +49,6 @@ import { useUserStore } from "@/store/user-store";
 import { useEquityChartStore } from "@/store/widgets/equity-chart-store";
 import { useEquityChartDataStore } from "@/store/widgets/equity-chart-data-store";
 import { Payout as PrismaPayout } from "@/prisma/generated/prisma/browser";
-import { AccountSelectionPopover } from "./account-selection-popover";
 import { usePathname } from "next/navigation";
 
 interface EquityChartProps {
@@ -416,13 +415,12 @@ OptimizedTooltip.displayName = "OptimizedTooltip";
 
 // Dynamic legend component with horizontal scrolling
 const AccountsLegend = React.memo(
-  ({
+({
     accountNumbers,
     accountColorMap,
     selectedAccounts,
     chartData,
     hoveredData,
-    onToggleAccount,
     t,
     dateLocale,
   }: {
@@ -431,7 +429,6 @@ const AccountsLegend = React.memo(
     selectedAccounts: Set<string>;
     chartData: ChartDataPoint[];
     hoveredData: ChartDataPoint | null;
-    onToggleAccount: (accountNumber: string) => void;
     t: any;
     dateLocale: any;
   }) => {
@@ -503,12 +500,6 @@ const AccountsLegend = React.memo(
               </Tooltip>
             </TooltipProvider>
           </div>
-          <AccountSelectionPopover
-            accountNumbers={accountNumbers}
-            selectedAccounts={Array.from(selectedAccounts)}
-            onToggleAccount={onToggleAccount}
-            t={t}
-          />
         </div>
         <div className="flex gap-3 overflow-x-auto max-w-full flex-1 scrollbar-hide">
           <div className="flex gap-3 min-w-max">
@@ -598,8 +589,6 @@ export default function EquityChart({ size = "medium" }: EquityChartProps) {
   const {
     config,
     setShowIndividual: setShowIndividualConfig,
-    setSelectedAccountsToDisplay,
-    toggleAccountSelection,
   } = useEquityChartStore();
   let showIndividual = config.showIndividual;
   // If isTeamView, set showIndividual to false
@@ -645,49 +634,13 @@ export default function EquityChart({ size = "medium" }: EquityChartProps) {
   const locale = useCurrentLocale();
   const dateLocale = locale === "fr" ? fr : enUS;
 
-  // Account selection handlers
-  const handleToggleAccount = React.useCallback(
-    (accountNumber: string) => {
-      toggleAccountSelection(accountNumber);
-    },
-    [toggleAccountSelection]
-  );
-
-  // Initialize selected accounts if empty OR validate existing selections
-  React.useEffect(() => {
-    if (availableAccountNumbers.length === 0) return;
-
-    // Filter to only valid accounts that actually exist
-    const validSelection =
-      config.selectedAccountsToDisplay?.filter((acc) =>
-        availableAccountNumbers.includes(acc)
-      ) || [];
-
-    // Reset if empty OR if none of the selected accounts are valid
-    if (validSelection.length === 0) {
-      console.log(
-        "[EquityChart] Resetting account selection to all available accounts"
-      );
-      setSelectedAccountsToDisplay(availableAccountNumbers);
-    } else if (
-      validSelection.length !== config.selectedAccountsToDisplay?.length
-    ) {
-      // Some accounts were invalid, update to only valid ones
-      console.log(
-        "[EquityChart] Updating account selection to remove invalid accounts"
-      );
-      setSelectedAccountsToDisplay(validSelection);
+  // Derive selected accounts from global filter
+  const selectedAccounts = React.useMemo(() => {
+    if (accountNumbers.length > 0) {
+      return new Set(accountNumbers.filter((acc) => availableAccountNumbers.includes(acc)));
     }
-  }, [
-    config.selectedAccountsToDisplay,
-    availableAccountNumbers,
-    setSelectedAccountsToDisplay,
-  ]);
-
-  const selectedAccounts = React.useMemo(
-    () => new Set(config.selectedAccountsToDisplay || []),
-    [config.selectedAccountsToDisplay]
-  );
+    return new Set(availableAccountNumbers);
+  }, [accountNumbers, availableAccountNumbers]);
 
   const accountColorMap = React.useMemo(
     () => createAccountColorMap(availableAccountNumbers),
@@ -762,10 +715,13 @@ export default function EquityChart({ size = "medium" }: EquityChartProps) {
       });
     });
 
-    // Get unique account numbers
+    // Get unique account numbers, respecting global filter
     const uniqueAccountNumbers = Array.from(
       new Set(sortedTrades.map((trade) => trade.accountNumber))
     );
+    const filteredAccountNumbers = accountNumbers.length > 0
+      ? uniqueAccountNumbers.filter((acc) => accountNumbers.includes(acc))
+      : uniqueAccountNumbers;
 
     console.log(
       "[EquityChart] Computed chart data:",
@@ -776,9 +732,9 @@ export default function EquityChart({ size = "medium" }: EquityChartProps) {
 
     return {
       chartData,
-      accountNumbers: uniqueAccountNumbers,
+      accountNumbers: filteredAccountNumbers,
     };
-  }, [formattedTrades, timezone]);
+  }, [formattedTrades, timezone, accountNumbers]);
 
   // Client-side computation only for shared/team view (data-provider fetches and stores data when widget is present)
   React.useEffect(() => {
@@ -1037,7 +993,6 @@ export default function EquityChart({ size = "medium" }: EquityChartProps) {
                 selectedAccounts={selectedAccounts}
                 chartData={chartData}
                 hoveredData={hoveredData}
-                onToggleAccount={handleToggleAccount}
                 t={t}
                 dateLocale={dateLocale}
               />

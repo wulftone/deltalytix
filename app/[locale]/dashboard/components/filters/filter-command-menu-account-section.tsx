@@ -66,7 +66,7 @@ export function AccountSection({ searchValue }: AccountSectionProps) {
           )
         }))
         .filter(group => group.accounts.length > 0)
-    : groups.filter(group => group.name !== "Hidden Accounts")
+    : groups.filter(group => group.name !== "Hidden Accounts" && group.accounts.length > 0)
 
   const filteredTradeOnlyAccounts = searchValue
     ? tradeOnlyAccounts.filter(account => 

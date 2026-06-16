@@ -97,7 +97,7 @@ describe("Warrior Engine", () => {
     expect(trade.quantity).toBe(1500); // 1000 + 500
     // 1000*(1.70-1.65) + 500*(1.75-1.71) = 50 + 20 = 70
     expect(approxEqual(trade.pnl!, 70)).toBe(true);
-    expect(trade.comment).toBe("Warrior: 2 entry orders, 2 exit orders");
+    expect(trade.comment).toBe("Warrior merge: 2 sub-trades");
   });
 
   // Test 5: Normal mode with short gap → merged
@@ -309,27 +309,26 @@ describe("Warrior Engine", () => {
     expect(trade.quantity).toBe(1500);
   });
 
-  // Test 18: Orphan sell handling
-  test("Orphan sell with no prior buy produces warning", () => {
+  // Test 18: Sell with no prior buy → short position (not an orphan)
+  test("Sell with no prior buy creates short position, warns about open shorts", () => {
     const execs = [
       makeExec("2026-06-15T07:51:00", "NIXX", 500, 1.65, "S"),
     ];
     const result = processSplit(execs);
     expect(result.trades).toHaveLength(0);
-    expect(result.warnings.some((w) => w.includes("Orphan"))).toBe(true);
+    expect(result.warnings.some((w) => w.includes("short"))).toBe(true);
   });
 
-  // Test 19: Merge mode with incomplete position at end
-  test("Merge mode with open position at end: warns but still outputs trade", () => {
+  // Test 19: Merge mode with open position at end: no trade emitted, just a warning
+  test("Merge mode with open position at end: no trade, warns about open shares", () => {
     const execs = [
       makeExec("2026-06-15T07:51:00", "NIXX", 1000, 1.65, "B"),
       makeExec("2026-06-15T07:52:00", "NIXX", 600, 1.70, "S"),
     ];
     const result = processMerge(execs);
-    // Merge mode outputs trade even when incomplete (some shares closed)
-    expect(result.trades).toHaveLength(1);
+    // Position still has 400 shares open → no trade emitted (avg-cost only emits on flat)
+    expect(result.trades).toHaveLength(0);
     expect(result.warnings.some((w) => w.includes("open"))).toBe(true);
-    expect(approxEqual(result.trades[0].pnl!, 30)).toBe(true); // 600*(1.70-1.65)
   });
 
   // Test 20: Full NIXX example from the plan
@@ -368,5 +367,80 @@ describe("Warrior Engine", () => {
     // S 149 @ 1.67: 149*(1.67-1.67) = 0.00
     // Total: -35 -20 + 1.24 + 21.58 + 5.94 + 1.48 + 0 = -24.76
     expect(approxEqual(trade.pnl!, -24.76, 0.1)).toBe(true);
+  });
+
+  // Test 21: Long → short → flat crossing (the CUPR bug scenario)
+  test("Long to short crossing: sell through long, go short, cover → two trades", () => {
+    const execs = [
+      // Buy 1000 long @ 10.00
+      makeExec("2026-06-15T09:00:00", "CUPR", 1000, 10.00, "B"),
+      // Sell 1000 @ 10.50 → closes long, PnL = 1000*(10.50-10.00) = +500
+      makeExec("2026-06-15T09:30:00", "CUPR", 1000, 10.50, "S"),
+      // Sell 500 @ 10.60 → goes SHORT 500
+      makeExec("2026-06-15T09:35:00", "CUPR", 500, 10.60, "S"),
+      // Buy 500 @ 10.40 → covers short, PnL = 500*(10.60-10.40) = +100
+      makeExec("2026-06-15T10:00:00", "CUPR", 500, 10.40, "B"),
+    ];
+    const result = processSplit(execs);
+    expect(result.trades).toHaveLength(2);
+
+    // Trade 1: long trade
+    const longTrade = result.trades[0];
+    expect(longTrade.side).toBe("long");
+    expect(longTrade.quantity).toBe(1000);
+    expect(approxEqual(longTrade.pnl!, 500)).toBe(true);
+
+    // Trade 2: short trade
+    const shortTrade = result.trades[1];
+    expect(shortTrade.side).toBe("short");
+    expect(shortTrade.quantity).toBe(500);
+    expect(approxEqual(shortTrade.pnl!, 100)).toBe(true);
+
+    // Total PnL = 600
+    const totalPnl = result.trades.reduce((sum, t) => sum + t.pnl!, 0);
+    expect(approxEqual(totalPnl, 600)).toBe(true);
+  });
+
+  // Test 22: Short → long → flat crossing
+  test("Short to long crossing: sell first (short), buy through (cover + go long), sell long → two trades", () => {
+    const execs = [
+      // Sell 500 @ 20.00 → goes SHORT 500 (no prior position)
+      makeExec("2026-06-15T09:00:00", "TICK", 500, 20.00, "S"),
+      // Buy 800 @ 19.50 → covers 500 short + 300 new long
+      // Short PnL = 500*(20.00-19.50) = +250
+      makeExec("2026-06-15T09:30:00", "TICK", 800, 19.50, "B"),
+      // Sell 300 @ 20.50 → closes long
+      // Long PnL = 300*(20.50-19.50) = +300
+      makeExec("2026-06-15T10:00:00", "TICK", 300, 20.50, "S"),
+    ];
+    const result = processSplit(execs);
+    expect(result.trades).toHaveLength(2);
+
+    // Trade 1: short trade
+    const shortTrade = result.trades[0];
+    expect(shortTrade.side).toBe("short");
+    expect(shortTrade.quantity).toBe(500);
+    expect(approxEqual(shortTrade.pnl!, 250)).toBe(true);
+
+    // Trade 2: long trade
+    const longTrade = result.trades[1];
+    expect(longTrade.side).toBe("long");
+    expect(longTrade.quantity).toBe(300);
+    expect(approxEqual(longTrade.pnl!, 300)).toBe(true);
+  });
+
+  // Test 23: Partial crossing — sell more than long, then partial cover
+  test("Partial short cover: sells through long, goes short 300, covers 200 → warns about 100 open shorts", () => {
+    const execs = [
+      makeExec("2026-06-15T09:00:00", "ABC", 1000, 5.00, "B"),
+      makeExec("2026-06-15T09:30:00", "ABC", 1300, 5.50, "S"),  // closes 1000 long + 300 short
+      makeExec("2026-06-15T10:00:00", "ABC", 200, 5.30, "B"),   // covers 200 of 300 short
+    ];
+    const result = processSplit(execs);
+    // Emits 1 trade (long closes), short is still partially open
+    expect(result.trades).toHaveLength(1);
+    expect(result.trades[0].side).toBe("long");
+    expect(approxEqual(result.trades[0].pnl!, 500)).toBe(true); // 1000*(5.50-5.00)
+    expect(result.warnings.some((w) => w.includes("short"))).toBe(true);
   });
 });

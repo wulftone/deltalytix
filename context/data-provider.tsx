@@ -384,7 +384,7 @@ export const DataProvider: React.FC<{
         showIndividual: equityChartConfig.showIndividual,
         maxAccounts: 8,
         dataSampling: equityChartConfig.dataSampling,
-        selectedAccounts: equityChartConfig.selectedAccountsToDisplay ?? [],
+        selectedAccounts: [],
       });
       setEquityChartData(result);
     } catch (error) {
@@ -407,7 +407,6 @@ export const DataProvider: React.FC<{
     timezone,
     equityChartConfig.showIndividual,
     equityChartConfig.dataSampling,
-    equityChartConfig.selectedAccountsToDisplay,
     setEquityChartData,
     setEquityChartLoading,
   ]);

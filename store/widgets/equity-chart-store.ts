@@ -6,7 +6,6 @@ type EquityChartConfig = {
   showDailyPnL: boolean
   maxAccountsDisplayed: number
   dataSampling: 'all' | 'sample'
-  selectedAccountsToDisplay: string[]
 }
 
 type EquityChartStore = {
@@ -14,8 +13,6 @@ type EquityChartStore = {
   setShowIndividual: (showIndividual: boolean) => void
   setShowDailyPnL: (showDailyPnL: boolean) => void
   setMaxAccountsDisplayed: (maxAccounts: number) => void
-  setSelectedAccountsToDisplay: (accounts: string[]) => void
-  toggleAccountSelection: (accountNumber: string) => void
   setConfig: (config: Partial<EquityChartConfig>) => void
   resetConfig: () => void
 }
@@ -25,7 +22,6 @@ const defaultConfig: EquityChartConfig = {
   showDailyPnL: true,
   maxAccountsDisplayed: 10,
   dataSampling: 'all',
-  selectedAccountsToDisplay: [],
 }
 
 export const useEquityChartStore = create<EquityChartStore>()(
@@ -47,23 +43,6 @@ export const useEquityChartStore = create<EquityChartStore>()(
         set((state) => ({ 
           config: { ...state.config, maxAccountsDisplayed: maxAccounts } 
         })),
-      
-      setSelectedAccountsToDisplay: (accounts) => 
-        set((state) => ({ 
-          config: { ...state.config, selectedAccountsToDisplay: accounts } 
-        })),
-      
-      toggleAccountSelection: (accountNumber) => 
-        set((state) => {
-          const current = state.config.selectedAccountsToDisplay
-          const isSelected = current.includes(accountNumber)
-          const newSelection = isSelected 
-            ? current.filter(acc => acc !== accountNumber)
-            : [...current, accountNumber]
-          return { 
-            config: { ...state.config, selectedAccountsToDisplay: newSelection } 
-          }
-        }),
       
       setConfig: (newConfig) => 
         set((state) => ({ 
