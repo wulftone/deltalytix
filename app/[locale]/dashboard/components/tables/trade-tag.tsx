@@ -20,11 +20,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Tag, Trade } from '@/prisma/generated/prisma/browser'
+import type { GroupedTrade } from '@/lib/trade-grouping'
 import { useUserStore } from '@/store/user-store'
 import { createTagAction } from '@/server/tags'
 
 interface TradeTagProps {
-  trade: Trade
+  trade: GroupedTrade
   tradeIds: string[]
 }
 

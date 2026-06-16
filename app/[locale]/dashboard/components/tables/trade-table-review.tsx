@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { sortDatetimeString } from "@/lib/trade-sorting";
 import { useData } from "@/context/data-provider";
 import {
   ColumnDef,
@@ -36,6 +37,7 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn, parsePositionTime } from "@/lib/utils";
+import { groupTrades } from "@/lib/trade-grouping";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useI18n } from "@/locales/client";
 import { TradeComment } from "./trade-comment";
@@ -254,7 +256,10 @@ function TagsColumnHeader() {
   );
 }
 
-interface ExtendedTrade extends Trade {
+interface ExtendedTrade extends Omit<Trade, "entryPrice" | "closePrice" | "side"> {
+  entryPrice: number | string;
+  closePrice: number | string;
+  side: string | null;
   imageUrl?: string | undefined;
   tags: string[];
   imageBase64: string | null;
@@ -482,102 +487,12 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
   // Group trades by instrument, entry date, and close date with granularity
   // Or return ungrouped trades if groupTrades is false
   const groupedTrades = useMemo(() => {
-    // If grouping is disabled, return trades as individual rows
-    if (config?.groupTrades === false) {
-      return trades.map((trade) => ({
-        ...trade,
-        trades: [], // Empty trades array means no sub-rows (not expandable)
-      })) as ExtendedTrade[];
-    }
-
-    // Otherwise, group trades as before
-    const groups = new Map<string, ExtendedTrade>();
-
-    trades.forEach((trade) => {
-      // Create a key that accounts for granularity
-      const entryDate = new Date(trade.entryDate);
-
-      // Round dates based on granularity
-      const roundDate = (date: Date) => {
-        if (groupingGranularity === 0) return date;
-        const roundedDate = new Date(date);
-        roundedDate.setSeconds(
-          Math.floor(date.getSeconds() / groupingGranularity) *
-            groupingGranularity,
-        );
-        roundedDate.setMilliseconds(0);
-        return roundedDate;
-      };
-
-      const roundedEntryDate = roundDate(entryDate);
-
-      const autoGroupKey =
-        groupingMode === "instrument"
-          ? `instrument-${trade.instrument}`
-          : groupingMode === "account"
-            ? `account-${trade.accountNumber}`
-            : groupingMode === "creationDate"
-              ? `creationDate-${new Date(trade.createdAt).toDateString()}`
-              : `${trade.instrument}-${roundedEntryDate.toISOString()}`;
-
-      const key = trade.groupId ? `${trade.groupId}` : autoGroupKey;
-
-      if (!groups.has(key)) {
-        groups.set(key, {
-          instrument: trade.instrument,
-          entryDate: roundedEntryDate.toISOString(),
-          closeDate: trade.closeDate,
-          tags: trade.tags,
-          images: trade.images,
-          imageBase64: trade.imageBase64,
-          imageBase64Second: trade.imageBase64Second,
-          comment: trade.comment,
-          videoUrl: null,
-          id: "",
-          accountNumber: trade.accountNumber,
-          quantity: trade.quantity,
-          entryId: null,
-          closeId: null,
-          entryPrice: trade.entryPrice,
-          closePrice: trade.closePrice,
-          pnl: trade.pnl,
-          timeInPosition: trade.timeInPosition,
-          userId: "",
-          side: trade.side,
-          commission: trade.commission,
-          trades: [
-            {
-              ...trade,
-              trades: [],
-            },
-          ],
-          createdAt: new Date(),
-          groupId: trade.groupId || null,
-        });
-      } else {
-        const group = groups.get(key)!;
-        group.trades.push({
-          ...trade,
-          trades: [],
-        });
-        group.pnl += trade.pnl || 0;
-        group.commission += trade.commission || 0;
-        group.quantity += trade.quantity || 0;
-        // Update closeDate to the latest one
-        if (new Date(trade.closeDate) > new Date(group.closeDate)) {
-          group.closeDate = trade.closeDate;
-        }
-        // Update timeInPosition to the longest one
-        if ((trade.timeInPosition || 0) > (group.timeInPosition || 0)) {
-          group.timeInPosition = trade.timeInPosition;
-        }
-        if (!group.accountNumber.includes(trade.accountNumber)) {
-          group.accountNumber += ":" + trade.accountNumber;
-        }
-      }
-    });
-
-    return Array.from(groups.values());
+    return groupTrades({
+      trades: trades,
+      groupingMode,
+      groupingGranularity,
+      groupTrades: config?.groupTrades ?? true,
+    }) as ExtendedTrade[];
   }, [trades, groupingGranularity, groupingMode, config?.groupTrades]);
 
   // Initialize expanded state when expandByDefault is enabled
@@ -833,9 +748,11 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
         ),
         size: 100,
         cell: ({ row }) => {
+          const side = row.original.side;
+          const isMixed = side === "MIXED";
           return (
-            <div className="text-right font-medium">
-              {row.original.side?.toUpperCase()}
+            <div className={cn("text-right", isMixed ? "text-muted-foreground" : "font-medium")}>
+              {side?.toUpperCase()}
             </div>
           );
         },
@@ -853,6 +770,7 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
       },
       {
         accessorKey: "entryPrice",
+        accessorFn: (row) => Number(row.entryPrice),
         header: ({ column }) => (
           <DataTableColumnHeader
             column={column}
@@ -861,17 +779,19 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
           />
         ),
         cell: ({ row }) => {
-          const entryPrice = parseFloat(row.original.entryPrice);
+          const entryPrice = typeof row.original.entryPrice === 'number' ? row.original.entryPrice : parseFloat(row.original.entryPrice);
           return (
             <div className="text-right font-medium">
               ${entryPrice.toFixed(2)}
             </div>
           );
         },
+        sortingFn: "basic",
         size: 100,
       },
       {
         accessorKey: "closePrice",
+        accessorFn: (row) => Number(row.closePrice),
         header: ({ column }) => (
           <DataTableColumnHeader
             column={column}
@@ -880,13 +800,14 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
           />
         ),
         cell: ({ row }) => {
-          const exitPrice = parseFloat(row.original.closePrice);
+          const exitPrice = typeof row.original.closePrice === "number" ? row.original.closePrice : parseFloat(row.original.closePrice);
           return (
             <div className="text-right font-medium">
               ${exitPrice.toFixed(2)}
             </div>
           );
         },
+        sortingFn: "basic",
         size: 100,
       },
       {
@@ -935,6 +856,7 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
             />
           );
         },
+        sortingFn: (rowA, rowB, columnId) => sortDatetimeString(rowA.getValue(columnId), rowB.getValue(columnId)),
         size: 120,
       },
       {
@@ -962,6 +884,7 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
             />
           );
         },
+        sortingFn: (rowA, rowB, columnId) => sortDatetimeString(rowA.getValue(columnId), rowB.getValue(columnId)),
         size: 120,
       },
       {
@@ -1005,6 +928,7 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
             </div>
           );
         },
+        sortingFn: "basic",
         size: 100,
       },
       {
