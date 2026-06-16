@@ -1385,11 +1385,13 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
                       className={cn(
                         "border-b border-border transition-all duration-75 hover:bg-muted/40 group",
                         row.getIsSelected() && "bg-accent/50 hover:bg-accent data-[state=selected]:bg-muted",
-                        row.getIsExpanded()
-                          ? "bg-muted/60"
-                          : row.getCanExpand()
-                            ? "bg-background"
-                            : "bg-muted/30",
+                        row.depth > 0
+                          ? "bg-muted/50"
+                          : row.getIsExpanded()
+                            ? "bg-muted/60"
+                            : row.getCanExpand()
+                              ? "bg-background"
+                              : "bg-muted/30",
                         rowIndex % 2 === 1 &&
                           !row.getIsSelected() &&
                           "bg-muted/20",
@@ -1401,6 +1403,8 @@ export function TradeTableReview({ tradesParam, config }: TradeTableReviewProps)
                           className={cn(
                             "p-4 align-middle [&:has([role=checkbox])]:pr-0 whitespace-nowrap px-3 py-2 text-sm border-r border-border/50 last:border-r-0 first:border-l group-hover:border-border",
                             row.getIsSelected() && "border-border",
+                            row.depth > 0 && "text-muted-foreground text-[13px]",
+                            row.depth > 0 && cell === row.getVisibleCells()[0] && "pl-6",
                           )}
                           style={{ width: cell.column.getSize() }}
                         >
