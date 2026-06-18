@@ -129,7 +129,7 @@ export default function ImportTypeSelection({ selectedType, setSelectedType, set
         </div>
 
         <div className="h-full min-h-0 min-w-0 overflow-y-auto overflow-x-hidden">
-            {selectedType !== '' && selectedPlatform && (
+            {selectedPlatform && (
               selectedPlatform.customComponent ? (
                 <div className="h-full min-w-0 w-full">
                   {selectedPlatform.customComponent && <selectedPlatform.customComponent setIsOpen={setIsOpen} />}

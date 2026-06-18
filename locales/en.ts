@@ -343,6 +343,8 @@ export default {
   "import.type.tutorial.notAvailable":
     "Tutorial video for {platform} is not available.",
   "import.type.tutorial.viewDocs": "View Documentation",
+  "import.type.tutorial.titleWithPlatform": "Video Tutorial: {platform}",
+  "import.type.tutorial.titleNoVideoWithPlatform": "Tutorial: {platform}",
   "import.type.badge.soon": "SOON",
   "import.type.badge.plus": "PLUS",
   "import.type.badge.maintenance": "MAINTENANCE",

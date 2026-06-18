@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useEffect, useState } from "react"
 import { useI18n } from "@/locales/client"
 import { ImportType } from "../import-type-selection"
 import { platforms } from "../config/platforms"
@@ -41,6 +42,18 @@ export function ImportDialogFooter({
     return t('import.button.next')
   }
 
+  const isSyncStep = currentStepIndex === 0 && (importType === 'rithmic-sync' || importType === 'tradovate-sync' || importType === 'dxfeed-sync')
+
+  const [showNextPulse, setShowNextPulse] = useState(false)
+
+  useEffect(() => {
+    if (currentStepIndex === 0 && importType && importType !== '' && !isSyncStep) {
+      setShowNextPulse(true)
+      const timer = setTimeout(() => setShowNextPulse(false), 3000)
+      return () => clearTimeout(timer)
+    }
+  }, [currentStepIndex, importType, isSyncStep])
+
   return (
     <div className="flex-none p-4 border-t bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60 h-[68px]">
       <div className="flex justify-end items-center gap-4">
@@ -53,16 +66,21 @@ export function ImportDialogFooter({
             {t('import.button.back')}
           </Button>
         )}
-        <Button 
-          onClick={onNext}
-          className={cn(
-            "w-fit min-w-[100px]",
-            (currentStepIndex === 0 && (importType === 'rithmic-sync' || importType === 'tradovate-sync' || importType === 'dxfeed-sync')) && "invisible"
+        <div className="relative">
+          {showNextPulse && (
+            <span className="absolute -inset-1 rounded-md bg-primary/20 animate-ping pointer-events-none" />
           )}
-          disabled={isNextDisabled}
-        >
-          {getNextButtonText()}
-        </Button>
+          <Button
+            onClick={onNext}
+            className={cn(
+              "w-fit min-w-[100px] relative",
+              isSyncStep && "invisible"
+            )}
+            disabled={isNextDisabled}
+          >
+            {getNextButtonText()}
+          </Button>
+        </div>
       </div>
     </div>
   )

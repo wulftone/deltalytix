@@ -63,8 +63,8 @@ export function PlatformTutorial({
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">
           {selectedPlatform.videoUrl
-            ? t("import.type.tutorial.title")
-            : t("import.type.tutorial.title").replace("Video", " ")}
+            ? t("import.type.tutorial.titleWithPlatform", { platform: t(selectedPlatform.name as keyof typeof t) })
+            : t("import.type.tutorial.titleNoVideoWithPlatform", { platform: t(selectedPlatform.name as keyof typeof t) })}
         </h2>
         {selectedPlatform.tutorialLink && (
           <Button
@@ -113,6 +113,12 @@ export function PlatformTutorial({
           </p>
         </div>
       ) : null}
+
+      {selectedPlatform.videoUrl === '' && !selectedPlatform.details && (
+        <p className="text-muted-foreground">
+          {t(selectedPlatform.description as keyof typeof t)}
+        </p>
+      )}
 
       {selectedPlatform.details && (
         <div className="text-sm text-muted-foreground flex items-start gap-2 bg-muted/50 p-4 rounded-lg transition-all duration-300 hover:bg-muted/70 animate-in slide-in-from-bottom-4">

@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { CommandItem } from "@/components/ui/command"
 import { cn } from "@/lib/utils"
-import { AlertTriangle } from "lucide-react"
+import { AlertTriangle, Check } from "lucide-react"
 import Image from "next/image"
 import { PlatformConfig } from "../config/platforms"
 import { useI18n } from "@/locales/client"
@@ -42,7 +42,7 @@ export function PlatformItem({
           "flex items-stretch gap-4 ml-6 border-l-2 border-muted pl-4 transition-all duration-200 rounded-none",
           platform.isDisabled && "opacity-50 select-none",
           !platform.isDisabled && "cursor-pointer",
-          isSelected && "border-l-primary bg-primary/5",
+          isSelected && "border-l-[3px] border-l-primary bg-primary/10",
           !platform.isDisabled && "hover:border-l-primary/50"
         )}
         disabled={platform.isDisabled || platform.isComingSoon}
@@ -92,6 +92,9 @@ export function PlatformItem({
             {t(platform.description as keyof typeof t)}
           </div>
         </div>
+        {isSelected && (
+          <Check className="h-4 w-4 text-primary shrink-0 animate-in fade-in zoom-in duration-200" />
+        )}
       </CommandItem>
     </div>
   )
