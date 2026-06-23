@@ -9,6 +9,7 @@ import { XIcon, FileIcon, AlertCircle, ArrowUpCircle } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { decodeCsvBuffer } from "@/lib/file-encoding"
 import { useI18n } from "@/locales/client"
 import { platforms } from './config/platforms'
 import { Step } from './import-button'
@@ -41,13 +42,7 @@ export default function FileUpload({
       const bomReader = new FileReader();
       bomReader.onload = () => {
         const buffer = bomReader.result as ArrayBuffer;
-        const bytes = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
-        const isUtf16le = bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE;
-        const encoding = isUtf16le ? 'utf-16le' : undefined;
-
-        // Decode with correct encoding
-        const decoder = new TextDecoder(encoding);
-        const text = decoder.decode(buffer).replace(/^﻿/, ''); // strip BOM if present
+        const { text, encoding } = decodeCsvBuffer(buffer);
         const firstLine = text.split('\n')[0] || '';
         const delimiter = firstLine.includes(';') ? ';' : ',';
 
