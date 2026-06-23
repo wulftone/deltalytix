@@ -65,7 +65,8 @@
 - **React 19** with latest concurrent features
 - **TypeScript** for type-safe development
 - **Prisma ORM** for database operations
-- **Supabase** for authentication and real-time features
+- **PostgreSQL 16** (self-hosted via Docker)
+- **vLLM** for local AI inference
 
 <!-- TODO: Add GIF showing dark/light theme switching and mobile responsive design -->
 
@@ -85,19 +86,17 @@
 ### Backend
 
 - **API**: Next.js API Routes + Server Actions
-- **Database**: PostgreSQL via Supabase
+- **Database**: Self-hosted PostgreSQL 16
 - **ORM**: Prisma with type-safe queries
-- **Authentication**: Supabase Auth (Discord OAuth, Email)
-- **Real-time**: WebSocket connections for live data
+- **Authentication**: Mocked (no external provider required)
+- **AI/ML**: Local vLLM server with interchangeable models
 
 ### External Services
 
-- **Payments**: Stripe integration with webhooks
-- **AI/ML**: OpenAI API for analysis and field mapping
-- **Storage**: Supabase Storage for file uploads
-- **Broker Syncs**: Tradovate API, Rithmic proprietary service
+- **Broker Syncs**: Tradovate API, Rithmic proprietary service, DxFeed/Volumetrica
 - **Platform Integrations**: FTMO, ProjectX, ATAS, Interactive Brokers (IBKR)
-- **Deployment**: Vercel-optimized with edge functions
+- **Payments**: Stripe integration with webhooks
+- **Deployment**: Dockerized (see `docker-compose.yml`)
 
 ### Development Tools
 
@@ -114,81 +113,39 @@ Before you begin, ensure you have the following:
 
 ### Required Software
 
-- **Node.js 20+** or **Bun** (latest version recommended)
+- **Docker & Docker Compose** (for PostgreSQL and app containers)
 - **Git** for version control
-- **PostgreSQL** database (or use Supabase free tier)
 
-### Required Accounts
+### Optional Accounts
 
-- **Supabase account** ([free tier available](https://supabase.com))
-- **Stripe account** (for payment processing)
-- **OpenAI API key** (for AI features)
-- **Discord application** (for OAuth authentication)
+- **Stripe account** (for payment processing, if enabled)
+- **vLLM server** (for AI features — run locally via Docker)
 
 ---
 
 ## 🚀 Installation & Setup
 
-### Step 1: Clone and Install
+### Step 1: Clone and Build
 
 ```bash
 git clone https://github.com/hugodemenez/deltalytix.git
 cd deltalytix
-npm install  # or bun install
 ```
 
-### Step 2: Environment Variables
+### Step 2: Configure Environment
 
-Create a `.env.local` file in the root directory with the following variables:
+Copy `.env.example` to `.env` and adjust values as needed. The app uses **mock authentication** by default — no external auth provider is required. For AI features, point `OPENAI_BASE_URL` to your vLLM server.
 
-```env
-# Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-
-# Database
-DATABASE_URL=your_postgresql_connection_string
-
-# OpenAI
-OPENAI_API_KEY=your_openai_api_key
-
-# Stripe
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-STRIPE_SECRET_KEY=your_stripe_secret_key
-STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
-
-# Discord OAuth
-DISCORD_CLIENT_ID=your_discord_client_id
-DISCORD_CLIENT_SECRET=your_discord_client_secret
-
-# Application
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-### Step 3: Database Setup
+### Step 3: Run with Docker Compose
 
 ```bash
-# Generate Prisma client
-npx prisma generate
-
-# Push schema to database (for development)
-npx prisma db push
-
-# Or run migrations (for production)
-npx prisma migrate dev
-
-# Seed the database (optional)
-npx prisma db seed
+docker compose up -d
 ```
 
-### Step 4: Run Development Server
-
-```bash
-npm run dev
-# or
-bun dev
-```
+This starts three services:
+- **deltalytix-postgres** — PostgreSQL 16 database
+- **deltalytix-migrate** — runs Prisma migrations on startup
+- **deltalytix-app** — the Next.js application
 
 Open [http://localhost:3000](http://localhost:3000) to view the application.
 
@@ -196,33 +153,19 @@ Open [http://localhost:3000](http://localhost:3000) to view the application.
 
 ## ⚙️ Configuration Guide
 
-### Supabase Setup
+### Docker Compose
 
-1. Create a new Supabase project
-2. Enable Discord OAuth provider in Authentication settings
-3. Configure Row Level Security (RLS) policies
-4. Set up storage buckets for file uploads
-5. Configure real-time subscriptions for live data
+See `docker-compose.yml` for service definitions. The app container depends on the PostgreSQL database and Prisma migration service.
 
-### Stripe Configuration
+### AI / vLLM
+
+Point `OPENAI_BASE_URL` to your vLLM server (e.g., `http://vllm:8000/v1`) and set `MODEL_NAME` to the quantized model you want to use. See `.env.example` for options.
+
+### Stripe (Optional)
 
 1. Create a Stripe account and get API keys
 2. Set up webhook endpoints for payment processing
 3. Configure products and pricing plans
-4. Test webhook integration in development
-
-### Discord OAuth Setup
-
-1. Create a Discord application in the [Discord Developer Portal](https://discord.com/developers/applications)
-2. Navigate to OAuth2 settings and add redirect URI: `http://localhost:3000/api/auth/callback/discord`
-3. Copy Client ID and Client Secret to environment variables
-4. Enable the `identify` and `email` scopes for user authentication
-
-### OpenAI Integration
-
-1. Get an API key from OpenAI
-2. Configure usage limits and billing
-3. Test API connectivity with the field mapping feature
 
 ---
 
@@ -297,7 +240,6 @@ const t = useI18n()
 
 - **API Routes**: For public data that benefits from caching
 - **Server Actions**: For mutations and private operations
-- **Real-time**: Use Supabase subscriptions for live updates
 
 ---
 
@@ -387,11 +329,11 @@ Thank you to all the contributors who help make Deltalytix better!
 This project builds upon many excellent open source libraries:
 
 - [Next.js](https://nextjs.org/) - The React framework
-- [Supabase](https://supabase.com/) - Backend as a service
 - [Prisma](https://prisma.io/) - Database toolkit
 - [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS
 - [Framer Motion](https://framer.com/motion/) - Animation library
 - [Radix UI](https://radix-ui.com/) - Accessible component primitives
+- [vLLM](https://github.com/vllm-project/vllm/) - Local model serving
 
 ### Inspiration
 
@@ -426,7 +368,6 @@ Deltalytix was inspired by the need for better trading analytics tools in the op
 ### 🔄 Currently In Development
 
 - [ ] **Mobile Optimization** - Fully responsive design with mobile-specific Enhancements
-- [ ] **On premise deployment** - Dockerized version for self-hosting (uses postgres container)
 
 ### 📋 Upcoming Features (Q2-Q3 2026)
 
