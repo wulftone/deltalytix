@@ -31,3 +31,7 @@
 | `lib/supabase.ts` | Factory — resolves to mock at runtime |
 | `.env` | Real runtime config (no Supabase creds) |
 | `context/data-provider.tsx` | Main data layer — uses Prisma types, calls mock supabase.auth.getUser() |
+
+## Testing
+
+- **Write unit tests**: Always write unit tests to verify functionality. This is especially important when fixing bugs — write a test that reproduces the bug before fixing it, and verify the test passes after the fix.
