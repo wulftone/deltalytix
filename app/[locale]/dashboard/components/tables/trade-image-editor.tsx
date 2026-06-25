@@ -24,7 +24,7 @@ import {
   DropzoneContent,
   DropzoneEmptyState,
 } from "@/components/ui/dropzone";
-import { useHashUpload } from "@/hooks/use-hash-upload";
+import { useBase64Upload } from "@/hooks/use-base64-upload";
 import { toast } from "sonner";
 import { useI18n } from "@/locales/client";
 import { useUserStore } from "@/store/user-store";
@@ -41,6 +41,14 @@ import {
 import { cn } from "@/lib/utils";
 
 const supabase = createClient();
+
+// Next.js Image doesn't support data: URLs. Render <img> for data URLs, <Image> for everything else.
+function SafeImage(props: { src: string; alt: string; className?: string; width?: number; height?: number; fill?: boolean }) {
+  if (props.src.startsWith("data:")) {
+    return <img src={props.src} alt={props.alt} className={props.className} />;
+  }
+  return <Image src={props.src} alt={props.alt} className={props.className} width={props.width} height={props.height} fill={props.fill} />;
+}
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const MAX_IMAGES = 10; // Maximum number of images allowed
@@ -67,10 +75,7 @@ export function TradeImageEditor({ trade, tradeIds }: TradeImageEditorProps) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageToDelete, setImageToDelete] = useState<number | null>(null);
 
-  // Use hash-based upload hook
-  const uploadProps = useHashUpload({
-    bucketName: "trade-images",
-    path: `${user?.id}/trades`,
+  const uploadProps = useBase64Upload({
     allowedMimeTypes: ACCEPTED_IMAGE_TYPES,
     maxFileSize: MAX_FILE_SIZE,
     maxFiles: MAX_IMAGES,
@@ -249,7 +254,7 @@ export function TradeImageEditor({ trade, tradeIds }: TradeImageEditorProps) {
               className="relative w-10 h-10 overflow-hidden rounded focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               aria-label="View image"
             >
-              <Image
+              <SafeImage
                 src={imageArray[0]}
                 alt="Trade image"
                 className="object-cover w-full h-full"
@@ -427,11 +432,9 @@ export function TradeImageEditor({ trade, tradeIds }: TradeImageEditorProps) {
                       className="relative aspect-square cursor-pointer"
                       onClick={() => handleThumbnailClick(index)}
                     >
-                      <Image
+                      <SafeImage
                         src={image}
                         alt={`Thumbnail ${index + 1}`}
-                        width={40}
-                        height={40}
                         className={cn(
                           "object-cover w-12 h-12 rounded-md transition-all",
                           selectedImageIndex === index
@@ -496,11 +499,10 @@ export function TradeImageEditor({ trade, tradeIds }: TradeImageEditorProps) {
                   className="group relative flex items-center gap-4 p-3 rounded-lg border border-border bg-card hover:bg-accent/50 transition-colors duration-200"
                 >
                   <div className="relative w-24 h-24 rounded-md overflow-hidden flex-shrink-0 border border-border">
-                    <Image
+                    <SafeImage
                       src={imageUrl}
                       alt={`Trade image ${index + 1}`}
-                      fill
-                      className="object-cover"
+                      className="object-cover w-full h-full"
                     />
                   </div>
                   <div className="flex-1 min-w-0">
