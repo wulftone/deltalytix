@@ -203,7 +203,7 @@ export function TradeImageEditor({ trade, tradeIds }: TradeImageEditorProps) {
   };
 
   const handleUpdateImages = async (newUrls: string[]) => {
-    console.error("handleUpdateImages called");
+    console.debug("handleUpdateImages called");
     // Get current images array or create from legacy fields
     const currentImages =
       trade.images && trade.images.length > 0

@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   experimental: {
     useCache: true,
     mdxRs: true,
+    serverActions: {
+      bodySizeLimit: '10mb',
+    },
   },
   outputFileTracingIncludes: {
     '/*': [
